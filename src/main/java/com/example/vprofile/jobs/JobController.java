@@ -4,10 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,11 +14,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.vprofile.common.AdminAccess;
+
 @RestController
 @RequestMapping("/api/jobs")
 public class JobController {
-
-    private static final String ADMIN_EMAIL = "pitch@wezume.com";
 
     @Autowired
     private JobService jobService;
@@ -33,16 +30,16 @@ public class JobController {
 
     @PostMapping("/add")
     public ResponseEntity<?> addJob(@RequestBody Job job) {
-        if (!isAdmin()) {
-            return forbidden();
+        if (!AdminAccess.isAdmin()) {
+            return AdminAccess.forbidden();
         }
         return ResponseEntity.ok(jobService.addJob(job));
     }
 
     @PutMapping("/edit/{id}")
     public ResponseEntity<?> editJob(@PathVariable Long id, @RequestBody Map<String, String> payload) {
-        if (!isAdmin()) {
-            return forbidden();
+        if (!AdminAccess.isAdmin()) {
+            return AdminAccess.forbidden();
         }
         String field = payload.get("field");
         String value = payload.get("value");
@@ -55,20 +52,10 @@ public class JobController {
 
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<?> deleteJob(@PathVariable Long id) {
-        if (!isAdmin()) {
-            return forbidden();
+        if (!AdminAccess.isAdmin()) {
+            return AdminAccess.forbidden();
         }
         jobService.deleteJob(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean isAdmin() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return auth != null && auth.getName() != null && ADMIN_EMAIL.equalsIgnoreCase(auth.getName());
-    }
-
-    private ResponseEntity<?> forbidden() {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("message", "You don't have edit access to this list."));
     }
 }

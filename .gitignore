@@ -17,6 +17,11 @@ target/
 *.wav
 *.mp3
 
+# Runtime-uploaded content (videos, profile pics, trust-section images) --
+# lives on the server's disk, never source-controlled. Anchored to the repo
+# root so it doesn't also match the src/.../uploads Java package.
+/uploads/
+
 # IDE
 *.iml
 .idea/
