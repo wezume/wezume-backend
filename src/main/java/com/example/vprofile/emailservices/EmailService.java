@@ -31,7 +31,7 @@ public class EmailService {
 
     @Async
     @SuppressWarnings("UseSpecificCatch")
-    public void sendVerificationEmail(String to, String token, String entityType) {
+    public void sendVerificationEmail(String to, String token, String entityType, String userName) {
         try {
             String subject = "Verify Your Email for Wezume";
             String verificationLink = "";
@@ -45,9 +45,10 @@ public class EmailService {
             Context context = new Context();
             context.setVariable("subject", subject);
             context.setVariable("verificationLink", verificationLink);
+            context.setVariable("userName", (userName == null || userName.isBlank()) ? "there" : userName);
 
             String htmlContent = templateEngine.process("verification-email.html", context);
-            String plainTextContent = "Welcome! Please verify your email by visiting this link: " + verificationLink;
+            String plainTextContent = "Welcome to Wezume! Please verify your email by visiting this link (valid for 24 hours): " + verificationLink;
 
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");

@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -48,6 +50,22 @@ public class LoginController {
     @Autowired
     private VerificationTokenService verificationTokenService;
 
+    // Roles whose accounts must verify their email before they can log in.
+    private static final Set<String> VERIFICATION_REQUIRED_ROLES =
+            Set.of("employer", "investor", "placementdrive", "academy");
+
+    private static boolean requiresVerification(String jobOption) {
+        return jobOption != null && VERIFICATION_REQUIRED_ROLES.contains(jobOption.trim().toLowerCase());
+    }
+
+    private ResponseEntity<Map<String, Object>> emailNotVerifiedResponse(String email) {
+        Map<String, Object> errorResponse = new HashMap<>();
+        errorResponse.put("message", "Please verify your email before logging in.");
+        errorResponse.put("code", "EMAIL_NOT_VERIFIED");
+        errorResponse.put("email", email);
+        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> payload) {
         String email = payload.get("email");
@@ -59,6 +77,9 @@ public class LoginController {
         if (userOptional.isPresent()) {
             User user = userOptional.get();
             if (user.getPassword().equals(password)) {
+                if (!user.isEnabled() && requiresVerification(user.getJobOption())) {
+                    return emailNotVerifiedResponse(user.getEmail());
+                }
                 String token = jwtUtil.generateToken(user.getFirstName(), user.getEmail());
                 Map<String, Object> response = new HashMap<>();
                 response.put("token", token);
@@ -73,6 +94,9 @@ public class LoginController {
         if (placementLoginOptional.isPresent()) {
             PlacementLogin placementLogin = placementLoginOptional.get();
             if (placementLogin.getPassword().equals(password)) {
+                if (!placementLogin.isEnabled() && requiresVerification(placementLogin.getJobOption())) {
+                    return emailNotVerifiedResponse(placementLogin.getEmail());
+                }
                 String token = jwtUtil.generateToken(placementLogin.getFirstname(), placementLogin.getEmail());
                 Map<String, Object> response = new HashMap<>();
                 response.put("token", token);
@@ -161,6 +185,7 @@ public class LoginController {
         response.put("education", user.getEducation());
         response.put("links", user.getLinks());
         response.put("verification_status", user.isEnabled() ? "verified" : "pending");
+        response.put("verification_required", requiresVerification(user.getJobOption()));
 
         return ResponseEntity.ok(response);
     }
@@ -178,9 +203,14 @@ public class LoginController {
         response.put("phoneNumber", placementLogin.getPhoneNumber()); // Added phoneNumber
         response.put("videos", videoDetails);
         response.put("verification_status", placementLogin.isEnabled() ? "verified" : "pending");
+        response.put("verification_required", requiresVerification(placementLogin.getJobOption()));
 
         return ResponseEntity.ok(response);
     }
+
+    // Minimal abuse guard for the public resend endpoint: one email per address per minute.
+    private static final long RESEND_COOLDOWN_MS = 60_000L;
+    private final Map<String, Long> lastResendAt = new ConcurrentHashMap<>();
 
     @PostMapping("/verify/send")
     public ResponseEntity<Map<String, Object>> resendVerificationEmail(@RequestBody Map<String, String> payload) {
@@ -188,6 +218,16 @@ public class LoginController {
         if (email == null || email.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Email is required"));
         }
+
+        long now = System.currentTimeMillis();
+        String key = email.trim().toLowerCase();
+        Long last = lastResendAt.get(key);
+        if (last != null && now - last < RESEND_COOLDOWN_MS) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("message", "Verification email was just sent. Please wait a minute before trying again."));
+        }
+        lastResendAt.put(key, now);
+        lastResendAt.values().removeIf(t -> now - t > RESEND_COOLDOWN_MS * 10);
 
         Optional<User> userOptional = userService.findByEmail(email);
         if (userOptional.isPresent()) {

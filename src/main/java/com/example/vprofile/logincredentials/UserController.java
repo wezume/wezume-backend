@@ -319,9 +319,8 @@ public class UserController {
             if (establishedYear != null) {
                 existingUser.setEstablishedYear(establishedYear);
             }
-            if (enabled != null) {
-                existingUser.setEnabled(enabled);
-            }
+            // 'enabled' (email verified) is intentionally NOT updatable here;
+            // it is set only by the email verification link.
 
             // ---------- LINKS (key:value,key:value) ----------
             if (links != null && !links.isBlank()) {

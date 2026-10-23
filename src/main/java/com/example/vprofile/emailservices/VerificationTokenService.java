@@ -24,7 +24,7 @@ public class VerificationTokenService {
             String newToken = UUID.randomUUID().toString();
             existingToken.updateToken(newToken);
             tokenRepository.save(existingToken);
-            emailService.sendVerificationEmail(user.getEmail(), newToken, "user");
+            emailService.sendVerificationEmail(user.getEmail(), newToken, "user", user.getFirstName());
         } else {
             String token = UUID.randomUUID().toString();
             
@@ -33,7 +33,7 @@ public class VerificationTokenService {
             VerificationToken verificationToken = new VerificationToken(token, user);
             
             tokenRepository.save(verificationToken);
-            emailService.sendVerificationEmail(user.getEmail(), token, "user");
+            emailService.sendVerificationEmail(user.getEmail(), token, "user", user.getFirstName());
         }
     }
 
@@ -44,7 +44,7 @@ public class VerificationTokenService {
             String newToken = UUID.randomUUID().toString();
             existingToken.updateToken(newToken);
             tokenRepository.save(existingToken);
-            emailService.sendVerificationEmail(placementLogin.getEmail(), newToken, "PlacementLogin");
+            emailService.sendVerificationEmail(placementLogin.getEmail(), newToken, "PlacementLogin", placementLogin.getFirstname());
         } else {
             String token = UUID.randomUUID().toString();
             
@@ -53,7 +53,7 @@ public class VerificationTokenService {
             VerificationToken verificationToken = new VerificationToken(token, placementLogin);
 
             tokenRepository.save(verificationToken);
-            emailService.sendVerificationEmail(placementLogin.getEmail(), token, "PlacementLogin");
+            emailService.sendVerificationEmail(placementLogin.getEmail(), token, "PlacementLogin", placementLogin.getFirstname());
         }
     }
 

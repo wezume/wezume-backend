@@ -4,6 +4,7 @@ import java.util.Date; // Import the UserType enum
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,26 +31,29 @@ public class JavaMailSender { // Renamed from JavaMailSender for clarity
     @Autowired
     private PlacementService placementService;
 
+    @Value("${app.web-login-url:https://wezume.com/login}")
+    private String webLoginUrl;
+
     @GetMapping("/verify-email")
     public RedirectView verifyUserEmail(@RequestParam("token") String token) {
         VerificationToken verificationToken = tokenService.getVerificationToken(token);
 
         // 1. Check if token exists and is for the correct user type
         if (verificationToken == null || verificationToken.getUserType() != UserType.USER) {
-            return new RedirectView("https://wezume.in/error.html?reason=invalid_token");
+            return new RedirectView(webLoginUrl + "?verify_error=invalid");
         }
 
         // 2. Check if token is expired
         if (verificationToken.getExpiryDate().before(new Date())) {
             tokenService.deleteToken(verificationToken); // Clean up expired token
-            return new RedirectView("https://wezume.in/error.html?reason=expired_token");
+            return new RedirectView(webLoginUrl + "?verify_error=expired");
         }
 
         // 3. Fetch the user from the database using the ID from the token
         Optional<User> userOptional = userService.findById(verificationToken.getUserId());
         if (userOptional.isEmpty()) {
             tokenService.deleteToken(verificationToken);
-            return new RedirectView("https://wezume.in/error.html?reason=user_not_found");
+            return new RedirectView(webLoginUrl + "?verify_error=invalid");
         }
 
         // 4. Activate the user. Token is NOT deleted immediately — email security
@@ -60,7 +64,7 @@ public class JavaMailSender { // Renamed from JavaMailSender for clarity
         user.setEnabled(true);
         userService.saveUser(user);
 
-        return new RedirectView("https://wezume.in/success.html");
+        return new RedirectView(webLoginUrl + "?verified=1");
     }
 
     @GetMapping("/verify/placement/{token}")
@@ -68,25 +72,25 @@ public class JavaMailSender { // Renamed from JavaMailSender for clarity
         VerificationToken verificationToken = tokenService.getVerificationToken(token);
 
         if (verificationToken == null || verificationToken.getUserType() != UserType.PLACEMENT) {
-            return new RedirectView("https://wezume.in/error.html?reason=invalid_token");
+            return new RedirectView(webLoginUrl + "?verify_error=invalid");
         }
 
         if (verificationToken.getExpiryDate().before(new Date())) {
             tokenService.deleteToken(verificationToken);
-            return new RedirectView("https://wezume.in/error.html?reason=expired_token");
+            return new RedirectView(webLoginUrl + "?verify_error=expired");
         }
 
         Optional<PlacementLogin> placementOptional = placementService.findById(verificationToken.getPlacementLoginId());
 
         if (placementOptional.isEmpty()) {
             tokenService.deleteToken(verificationToken);
-            return new RedirectView("https://wezume.in/error.html?reason=user_not_found");
+            return new RedirectView(webLoginUrl + "?verify_error=invalid");
         }
 
         PlacementLogin placementLogin = placementOptional.get();
         placementLogin.setEnabled(true);
         placementService.savePlacementLogin(placementLogin);
 
-        return new RedirectView("https://wezume.in/success.html");
+        return new RedirectView(webLoginUrl + "?verified=1");
     }
 }
