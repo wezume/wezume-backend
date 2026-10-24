@@ -30,6 +30,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +45,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.vprofile.VideoEmbedding.EmbeddingService;
+import com.example.vprofile.cohort.CohortCode;
+import com.example.vprofile.cohort.CohortCodeService;
 import com.example.vprofile.ffmpeg.FrameExtractor;
 import com.example.vprofile.ffmpeg.VideoProcessingService;
 import com.example.vprofile.likefolder.Like;
@@ -52,10 +55,38 @@ import com.example.vprofile.logincredentials.User;
 import com.example.vprofile.logincredentials.UserRepository;
 import com.example.vprofile.logincredentials.UserService;
 import com.example.vprofile.notification.NotificationService;
+import com.example.vprofile.placementLogin.PlacementLogin;
+import com.example.vprofile.placementLogin.PlacementRepository;
 
 @RestController
 @RequestMapping("/api/videos")
 public class VideoController {
+
+    @Autowired
+    private PlacementRepository placementRepository;
+
+    @Autowired
+    private CohortCodeService cohortCodeService;
+
+    /**
+     * Cohort code ids a placement caller may see (optionally narrowed to one code), or null when the
+     * caller is not a placement account that has set up a college code (existing behaviour applies).
+     */
+    private List<Long> placementCohortIds(String onlyCode) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Optional<PlacementLogin> pl = placementRepository.findByEmail(email);
+        if (pl.isEmpty() || pl.get().getCollegeCode() == null || pl.get().getCollegeCode().isBlank()) {
+            return null;
+        }
+        String wanted = CohortCodeService.normalize(onlyCode);
+        List<Long> ids = new ArrayList<>();
+        for (CohortCode c : cohortCodeService.codesOf(pl.get().getId())) {
+            if (wanted.isEmpty() || wanted.equals(c.getCode())) {
+                ids.add(c.getId());
+            }
+        }
+        return ids;
+    }
 
     @Autowired
     private VideoService videoService;
@@ -181,10 +212,19 @@ public class VideoController {
     public ResponseEntity<Map<String, Object>> getVideosByJobId(
             @PathVariable String jobId,
             @RequestParam(defaultValue = "0") int page, // Page number (default is 0)
-            @RequestParam(defaultValue = "20") int size // Page size (default is 20)
+            @RequestParam(defaultValue = "20") int size, // Page size (default is 20)
+            @RequestParam(value = "cohortCode", required = false) String cohortCode
     ) {
-        // Fetch the videos with pagination
-        Page<Video> videoPage = videoService.getVideosByJobId(jobId, page, size);
+        // Placement accounts with a college code see only their own students AND this job id
+        List<Long> cohortIds = placementCohortIds(cohortCode);
+        Page<Video> videoPage;
+        if (cohortIds == null) {
+            videoPage = videoService.getVideosByJobId(jobId, page, size);
+        } else if (cohortIds.isEmpty()) {
+            videoPage = Page.empty();
+        } else {
+            videoPage = videoRepository.findByJobIdAndCohortCodeIds(jobId, cohortIds, PageRequest.of(page, size));
+        }
 
         if (videoPage.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Collections.singletonMap(
@@ -895,8 +935,19 @@ public class VideoController {
     }
 
     @GetMapping("/counts/{jobid}")
-    public ResponseEntity<Map<String, Long>> getCountsByJobId(@PathVariable String jobid) {
-        Map<String, Long> counts = videoService.getCountsByJobId(jobid);
+    public ResponseEntity<Map<String, Long>> getCountsByJobId(@PathVariable String jobid,
+            @RequestParam(value = "cohortCode", required = false) String cohortCode) {
+        List<Long> cohortIds = placementCohortIds(cohortCode);
+        Map<String, Long> counts;
+        if (cohortIds == null) {
+            counts = videoService.getCountsByJobId(jobid);
+        } else {
+            counts = new HashMap<>();
+            counts.put("totalUsers", cohortIds.isEmpty() ? 0L
+                    : videoRepository.countStudentsByJobIdAndCohortCodeIds(jobid, cohortIds));
+            counts.put("totalVideos", cohortIds.isEmpty() ? 0L
+                    : videoRepository.countByJobIdAndCohortCodeIds(jobid, cohortIds));
+        }
         return ResponseEntity.ok(counts);
     }
 

@@ -1,5 +1,6 @@
 package com.example.vprofile.placementLogin;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -24,6 +25,10 @@ public class PlacementLogin {
     private String jobOption;
     private boolean enabled;
 
+    // 3-letter college prefix used in student cohort codes (PPP-TTT-YY); set once.
+    @Column(name = "college_code", unique = true, length = 3)
+    private String collegeCode;
+
     public PlacementLogin() {
     }
 
@@ -42,6 +47,14 @@ public class PlacementLogin {
         this.college = college;
         this.branch = branch;
         this.jobOption = jobOption;
+    }
+
+    public String getCollegeCode() {
+        return collegeCode;
+    }
+
+    public void setCollegeCode(String collegeCode) {
+        this.collegeCode = collegeCode;
     }
 
     public Long getId() {

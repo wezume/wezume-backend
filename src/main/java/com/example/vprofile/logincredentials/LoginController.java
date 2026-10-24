@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.vprofile.emailservices.VerificationTokenService;
+import com.example.vprofile.cohort.CohortCodeRepository;
 import com.example.vprofile.jwttoken.JwtUtil;
 import com.example.vprofile.placementLogin.PlacementLogin;
 import com.example.vprofile.placementLogin.PlacementRepository;
@@ -43,6 +44,9 @@ public class LoginController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private CohortCodeRepository cohortCodeRepository;
 
     @Autowired
     private VideoRepository videoRepository;
@@ -186,6 +190,9 @@ public class LoginController {
         response.put("links", user.getLinks());
         response.put("verification_status", user.isEnabled() ? "verified" : "pending");
         response.put("verification_required", requiresVerification(user.getJobOption()));
+        if (user.getCohortCodeId() != null) {
+            cohortCodeRepository.findById(user.getCohortCodeId()).ifPresent(c -> response.put("cohortCode", c.getCode()));
+        }
 
         return ResponseEntity.ok(response);
     }

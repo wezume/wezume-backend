@@ -35,6 +35,20 @@ public interface VideoRepository extends JpaRepository<Video, Long>, JpaSpecific
 
         Page<Video> findByJobId(String jobId, Pageable pageable);
 
+        // Placement dashboards: a job's videos AND-ed with students who joined the given cohort codes.
+        @Query("SELECT v FROM Video v WHERE v.jobId = :jobId AND v.userId IN "
+                        + "(SELECT u.id FROM User u WHERE u.cohortCodeId IN :codeIds)")
+        Page<Video> findByJobIdAndCohortCodeIds(@Param("jobId") String jobId,
+                        @Param("codeIds") List<Long> codeIds, Pageable pageable);
+
+        @Query("SELECT COUNT(v) FROM Video v WHERE v.jobId = :jobId AND v.userId IN "
+                        + "(SELECT u.id FROM User u WHERE u.cohortCodeId IN :codeIds)")
+        long countByJobIdAndCohortCodeIds(@Param("jobId") String jobId, @Param("codeIds") List<Long> codeIds);
+
+        @Query("SELECT COUNT(DISTINCT v.userId) FROM Video v WHERE v.jobId = :jobId AND v.userId IN "
+                        + "(SELECT u.id FROM User u WHERE u.cohortCodeId IN :codeIds)")
+        long countStudentsByJobIdAndCohortCodeIds(@Param("jobId") String jobId, @Param("codeIds") List<Long> codeIds);
+
         @Query("SELECT v.id FROM Video v WHERE v.userId = :userId")
         List<Long> findVideoIdsByUserId(@Param("userId") Long userId);
 

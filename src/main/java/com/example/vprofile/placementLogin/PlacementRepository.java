@@ -15,4 +15,6 @@ public interface PlacementRepository extends JpaRepository<PlacementLogin, Long>
 
     List<PlacementLogin> findByJobOption(String jobOption);
 
+    boolean existsByCollegeCodeAndIdNot(String collegeCode, Long id);
+
 }

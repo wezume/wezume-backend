@@ -66,6 +66,7 @@ public class SecurityConfig {
             "/api/users/update-password",
             "/api/verify-email",
             "/api/verify/send",
+            "/api/cohort/check",
             "/api/verify/placement/**",
             "/api/auth/signup/placement",
             "/api/users/share",

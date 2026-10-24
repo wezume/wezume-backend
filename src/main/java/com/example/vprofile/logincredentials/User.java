@@ -69,6 +69,10 @@ public class User {
     private String education;
     private boolean enabled;
 
+    // Cohort (college) code the student joined; null if none.
+    @Column(name = "cohort_code_id")
+    private Long cohortCodeId;
+
     // Constructors
     public User(Long id, String firstName, String lastName, String email, String phoneNumber, String password,
             String jobOption, byte[] profilePic, String currentRole, String keySkills,
@@ -247,6 +251,14 @@ public class User {
 
     public void setCollege(String college) {
         this.college = college;
+    }
+
+    public Long getCohortCodeId() {
+        return cohortCodeId;
+    }
+
+    public void setCohortCodeId(Long cohortCodeId) {
+        this.cohortCodeId = cohortCodeId;
     }
 
     public String getJobId() {

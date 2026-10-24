@@ -1,5 +1,7 @@
 package com.example.vprofile.logincredentials;
 
+import com.example.vprofile.cohort.CohortCode;
+import com.example.vprofile.cohort.CohortCodeService;
 import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
@@ -36,6 +38,9 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private CohortCodeService cohortCodeService;
+
     @PostMapping("/signup/user")
     public ResponseEntity<?> signupUser(@RequestParam("firstName") String firstName,
             @RequestParam("email") String email,
@@ -53,6 +58,7 @@ public class UserController {
             @RequestParam(value = "city", required = false) String city,
             @RequestParam(value = "establishedYear", required = false) Integer establishedYear,
             @RequestParam(value = "enabled", defaultValue = "true") boolean enabled,
+            @RequestParam(value = "cohortCode", required = false) String cohortCode,
             @RequestParam(value = "profilePic", required = false) MultipartFile profilePic) {
         try {
             // 1. Check if the email already exists
@@ -118,6 +124,16 @@ public class UserController {
             // Set the profile picture URL
             if (profilePicUrl != null) {
                 user.setProfilepicurl(profilePicUrl);
+            }
+
+            // Optional college code (placement cohort): links the student and syncs Education
+            if (cohortCode != null && !cohortCode.isBlank()) {
+                try {
+                    CohortCode cohort = cohortCodeService.resolveForJoin(cohortCode, null);
+                    cohortCodeService.applyToUser(user, cohort);
+                } catch (IllegalArgumentException e) {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", e.getMessage()));
+                }
             }
 
             // 5. Register the new user
@@ -242,7 +258,7 @@ public class UserController {
     }
 
     @PutMapping(value = "/update/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<User> updateUser(
+    public ResponseEntity<?> updateUser(
             @PathVariable Long userId,
             @RequestParam(value = "firstName", required = false) String firstName,
             @RequestParam(value = "lastName", required = false) String lastName,
@@ -263,6 +279,7 @@ public class UserController {
             // ✅ links as SINGLE STRING
             @RequestParam(value = "links", required = false) String links,
             @RequestParam(value = "enabled", required = false) Boolean enabled,
+            @RequestParam(value = "cohortCode", required = false) String cohortCode,
             @RequestParam(value = "profilePic", required = false) MultipartFile profilePic) {
         try {
             User existingUser = userService.getUserById(userId);
@@ -319,6 +336,16 @@ public class UserController {
             if (establishedYear != null) {
                 existingUser.setEstablishedYear(establishedYear);
             }
+            // Optional college code (placement cohort): links the student and syncs Education
+            if (cohortCode != null && !cohortCode.isBlank()) {
+                try {
+                    CohortCode cohort = cohortCodeService.resolveForJoin(cohortCode, existingUser);
+                    cohortCodeService.applyToUser(existingUser, cohort);
+                } catch (IllegalArgumentException e) {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", e.getMessage()));
+                }
+            }
+
             // 'enabled' (email verified) is intentionally NOT updatable here;
             // it is set only by the email verification link.
 

@@ -23,4 +23,6 @@ List<User> findAllByIdIn(List<Long> userIds);
 
 long countByJobid(String jobid);
 
+long countByCohortCodeId(Long cohortCodeId);
+
 }

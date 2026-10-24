@@ -80,7 +80,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || uri.equals("/api/users/check-Recruteremail")
                 || uri.equals("/api/users/check-email") || uri.equals("api/users/check-phone")
                 || uri.equals("/api/users/update-password") || uri.equals("/api/auth/signup/placement")
-                || uri.equals("/api/verify-email") || uri.equals("/api/verify/send") || uri.equals("/api/verify/placement/{token}")
+                || uri.equals("/api/verify-email") || uri.equals("/api/verify/send") || uri.equals("/api/cohort/check") || uri.equals("/api/verify/placement/{token}")
                 || uri.equals("/api/users/share") || uri.equals("/api/videos/video/{videoId}")
                 || uri.equals("/api/auth/linkedin");
     }
