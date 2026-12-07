@@ -32,6 +32,8 @@ public class FacialScoreController {
     @Nullable
     private final FacialScoringService facialScoringService;
     private final VideoRepository videoRepository;
+    @Autowired
+    private ScoreAccess scoreAccess;
 
     public FacialScoreController(@Nullable FacialScoringService facialScoringService,
             VideoRepository videoRepository,
@@ -45,6 +47,11 @@ public class FacialScoreController {
     public ResponseEntity<Double> scoreVideo(
             @RequestParam("videoId") Long videoId,
             @RequestParam("url") String videoUrl) {
+
+        // AI scores: recruiters, or the owner of the video (their own feedback)
+        if (!scoreAccess.canView(videoId)) {
+            return ResponseEntity.status(403).build();
+        }
 
         // 1. Validate if video exists in DB
         if (!videoRepository.existsById(videoId)) {
@@ -91,6 +98,7 @@ public class FacialScoreController {
 
      @GetMapping("/video/{videoId}")
     public ResponseEntity<?> getFacialScoreByVideoId(@PathVariable Long videoId) {
+        if (!scoreAccess.canView(videoId)) return ScoreAccess.denied();
 
         return facialScoringRepository.findByVideoId(videoId)
                 .map(ResponseEntity::ok)

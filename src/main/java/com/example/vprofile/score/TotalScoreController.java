@@ -17,10 +17,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class TotalScoreController {
 
     @Autowired
+    private ScoreAccess scoreAccess;
+
+    @Autowired
     private TotalScoreRepository totalScoreRepository;
 
     @GetMapping("/{videoId}")
     public ResponseEntity<?> getScoreByVideoId(@PathVariable Long videoId) {
+        if (!scoreAccess.canView(videoId)) return ScoreAccess.denied();
         Optional<TotalScore> scoreOpt = totalScoreRepository.findByVideoId(videoId);
 
         if (scoreOpt.isEmpty()) {
@@ -33,6 +37,7 @@ public class TotalScoreController {
 
     @GetMapping("/video/{videoId}")
     public ResponseEntity<?> getScoreByVideoId1(@PathVariable Long videoId) {
+        if (!scoreAccess.canView(videoId)) return ScoreAccess.denied();
 
         Optional<TotalScore> score = totalScoreRepository.findByVideoId(videoId);
 
@@ -45,6 +50,7 @@ public class TotalScoreController {
 
     @GetMapping("/video/{videoId}/percentile")
     public ResponseEntity<?> getPercentileByVideoId(@PathVariable Long videoId) {
+        if (!scoreAccess.canView(videoId)) return ScoreAccess.denied();
 
         Optional<TotalScore> scoreOpt = totalScoreRepository.findByVideoId(videoId);
 
