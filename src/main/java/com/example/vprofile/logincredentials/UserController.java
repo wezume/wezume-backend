@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import com.example.vprofile.emailservices.PasswordResetController;
+import com.example.vprofile.emailservices.PasswordResetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity; // Import MediaType here
@@ -29,6 +31,9 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
 
     private final UserRepository userRepository;
+
+    @Autowired
+    private PasswordResetService passwordResetService;
 
     @Autowired
     public UserController(UserRepository userRepository) {
@@ -411,14 +416,16 @@ public class UserController {
         }
     }
 
+    /**
+     * Legacy endpoint used by older app/web versions. It no longer changes any password:
+     * it only emails the registered address a reset link (same as /api/password/forgot),
+     * and always answers the same way so it cannot reveal which emails exist.
+     */
     @PutMapping("/update-password")
-    public ResponseEntity<String> updatePassword(@RequestParam String email, @RequestParam String newPassword) {
-        boolean isUpdated = userService.updatePasswordByEmail(email, newPassword);
-        if (isUpdated) {
-            return ResponseEntity.ok("Password updated successfully.");
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
-        }
+    public ResponseEntity<String> updatePassword(@RequestParam String email,
+                                                 @RequestParam(required = false) String newPassword) {
+        passwordResetService.requestReset(email);
+        return ResponseEntity.accepted().body(PasswordResetController.SENT_MESSAGE);
     }
 
     @GetMapping("/share")

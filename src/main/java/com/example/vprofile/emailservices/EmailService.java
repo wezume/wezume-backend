@@ -29,6 +29,10 @@ public class EmailService {
     @Value("${app.base-url}")
     private String baseUrl;
 
+    // https link that opens the Wezume app on phones that have it (app links) and the web page elsewhere
+    @Value("${app.reset-base-url:https://wezume.com}")
+    private String resetBaseUrl;
+
     @Async
     @SuppressWarnings("UseSpecificCatch")
     public void sendVerificationEmail(String to, String token, String entityType, String userName) {
@@ -63,6 +67,37 @@ public class EmailService {
 
         } catch (Exception e) {
             logger.error("Error sending verification email to {}", to, e);
+        }
+    }
+
+    @Async
+    @SuppressWarnings("UseSpecificCatch")
+    public void sendPasswordResetEmail(String to, String token, String userName) {
+        try {
+            String subject = "Reset your Wezume password";
+            String resetLink = resetBaseUrl + "/reset-password?token=" + token;
+
+            Context context = new Context();
+            context.setVariable("subject", subject);
+            context.setVariable("resetLink", resetLink);
+            context.setVariable("userName", (userName == null || userName.isBlank()) ? "there" : userName);
+
+            String htmlContent = templateEngine.process("password-reset-email.html", context);
+            String plainTextContent = "Use this link to reset your Wezume password (valid for 30 minutes): " + resetLink
+                    + "\nIf you did not ask for this, you can ignore this email.";
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom("no-reply@wezume.in", "Wezume Team");
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(plainTextContent, htmlContent);
+
+            mailSender.send(message);
+            // never log the link or token
+            logger.info("Password reset email sent to {}.", to);
+        } catch (Exception e) {
+            logger.error("Error sending password reset email to {}", to, e);
         }
     }
 }

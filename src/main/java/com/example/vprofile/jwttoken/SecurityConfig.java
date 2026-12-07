@@ -63,7 +63,9 @@ public class SecurityConfig {
             "/api/users/check-Recruteremail",
             "/api/users/check-email",
             "/api/users/check-phone",
-            "/api/users/update-password",
+            "/api/users/update-password",   // legacy: now only emails a reset link
+            "/api/password/forgot",
+            "/api/password/reset",
             "/api/verify-email",
             "/api/verify/send",
             "/api/cohort/check",
