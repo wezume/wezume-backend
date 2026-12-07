@@ -4,10 +4,21 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
+
+    Optional<User> findByShareToken(String shareToken);
+
+    // Writes only the new column, only if it is still empty: no other user data is touched.
+    @Modifying
+    @Transactional
+    @Query("UPDATE User u SET u.shareToken = :token WHERE u.id = :id AND u.shareToken IS NULL")
+    int setShareTokenIfAbsent(@Param("id") Long id, @Param("token") String token);
     @SuppressWarnings("override")
     boolean existsById(Long id);
     boolean existsByEmail(String email);

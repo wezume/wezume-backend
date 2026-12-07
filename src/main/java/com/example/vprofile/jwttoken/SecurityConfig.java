@@ -72,6 +72,7 @@ public class SecurityConfig {
             "/api/verify/placement/**",
             "/api/auth/signup/placement",
             "/api/users/share",
+            "/api/v/**",
             "/api/videos/video/**",
             "/api/auth/linkedin",
             "/api/culture-fit-scores",

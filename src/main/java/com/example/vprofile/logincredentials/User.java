@@ -29,6 +29,11 @@ public class User {
     private String firstName;
     private String lastName;
 
+    // Random, hard-to-guess token for the public share link. Created lazily on first share.
+    @com.fasterxml.jackson.annotation.JsonIgnore // never leak the token through endpoints that return User JSON
+    @Column(name = "share_token", unique = true, length = 32)
+    private String shareToken;
+
     @Column(name = "phone_number", unique = true) // Phone number should be unique
     private String phoneNumber;
 
@@ -313,5 +318,6 @@ public void setLinksMap(Map<String, String> map) {
             .collect(Collectors.joining(","));
 }
 
-
+    public String getShareToken() { return shareToken; }
+    public void setShareToken(String shareToken) { this.shareToken = shareToken; }
 }

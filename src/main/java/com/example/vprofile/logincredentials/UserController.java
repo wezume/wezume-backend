@@ -428,36 +428,6 @@ public class UserController {
         return ResponseEntity.accepted().body(PasswordResetController.SENT_MESSAGE);
     }
 
-    @GetMapping("/share")
-    public ResponseEntity<String> handleDeepLink(@RequestParam String target) {
-        String fallbackUrlAndroid = "https://play.google.com/store/apps/details?id=com.vprofile";
-        String fallbackUrlIOS = "https://apps.apple.com/in/app/wezume/id6740565222 ";
-
-        String htmlResponse = "<html><head>"
-                + "<script>"
-                + "  function openApp() {"
-                + "    window.location.href ='" + target + "'; "
-                + "    setTimeout(function() {"
-                + "        var userAgent = navigator.userAgent || navigator.vendor || window.opera;"
-                + "        if (/android/i.test(userAgent)) {"
-                + "          window.location.href = '" + fallbackUrlAndroid + "';"
-                + "        } else if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {"
-                + "          window.location.href = '" + fallbackUrlIOS + "';"
-                + "        }"
-                + "    }, 5000);"
-                + "  }"
-                + "  openApp();"
-                + "</script>"
-                + "</head><body>"
-                + "Redirecting..."
-                + "<p>If nothing happens, <a href='" + fallbackUrlAndroid + "'>click here to download the app</a>.</p>"
-                + "</body></html>";
-
-        System.out.println("htmlResponse: " + htmlResponse);
-
-        return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(htmlResponse);
-    }
-
     @GetMapping("/signup-count")
     public long getTotalUsers() {
         return userRepository.countAllUsers();
