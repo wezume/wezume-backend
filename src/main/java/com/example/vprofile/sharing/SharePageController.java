@@ -119,14 +119,16 @@ public class SharePageController {
         for (int i = 0; i < 5; i++) {
             StringBuilder sb = new StringBuilder();
             for (int j = 0; j < TOKEN_LENGTH; j++) sb.append(ALPHABET.charAt(random.nextInt(ALPHABET.length())));
+            String token = sb.toString();
             try {
-                userRepository.setShareTokenIfAbsent(user.getId(), sb.toString());
-                break;
+                if (userRepository.setShareTokenIfAbsent(user.getId(), token) == 1) return token;
             } catch (RuntimeException collision) {
-                // astronomically unlikely duplicate: try another token
+                // astronomically unlikely duplicate token: try another
             }
+            String existing = userRepository.findShareTokenById(user.getId()); // set concurrently by another request
+            if (existing != null) return existing;
         }
-        return userRepository.findById(user.getId()).map(User::getShareToken).orElseThrow();
+        throw new IllegalStateException("Could not create share token");
     }
 
     private boolean limited(HttpServletRequest request) {
@@ -170,7 +172,7 @@ public class SharePageController {
     private static String shell(String title, String head, String body) {
         return "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-                + "<meta name='robots' content='noindex,nofollow'>"
+                + "<meta name='robots' content='noindex,nofollow'><meta name='referrer' content='no-referrer'>"
                 + "<title>" + esc(title) + " | Wezume</title>" + head
                 + "<style>body{margin:0;background:#0f1b2d;color:#fff;font-family:-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}"
                 + ".top{padding:14px;background:#4a90e2}.top img{width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:8px}"

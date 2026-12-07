@@ -19,6 +19,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Transactional
     @Query("UPDATE User u SET u.shareToken = :token WHERE u.id = :id AND u.shareToken IS NULL")
     int setShareTokenIfAbsent(@Param("id") Long id, @Param("token") String token);
+
+    // Scalar read straight from the database (an entity read could return a stale cached copy).
+    @Query("SELECT u.shareToken FROM User u WHERE u.id = :id")
+    String findShareTokenById(@Param("id") Long id);
     @SuppressWarnings("override")
     boolean existsById(Long id);
     boolean existsByEmail(String email);
