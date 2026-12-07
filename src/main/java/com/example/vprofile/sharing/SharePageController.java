@@ -124,15 +124,7 @@ public class SharePageController {
                 + "<video controls playsinline preload='metadata' controlsList='nodownload noremoteplayback'"
                 + " disablePictureInPicture oncontextmenu='return false'" + posterAttr
                 + " src='" + esc(url) + "'></video>"
-                + "<a id='score' class='lock' href='" + RECRUITER_LOGIN + "'"
-                + " data-app='app://api/videos/user/" + esc(url) + "/" + video.get().getId() + "'"
-                + " data-play='" + PLAY_STORE + "' data-ios='" + APP_STORE + "' data-web='" + RECRUITER_LOGIN + "'>"
-                + "&#128274; Recruiter? View the AI score</a>"
-                + "<div id='sheet' class='sheet' hidden><div class='card'>"
-                + "<b>View AI score</b><p>Recruiters can see the score in the Wezume app or after signing in on the web.</p>"
-                + "<a id='openapp' class='btn' href='#'>Open in Wezume app</a>"
-                + "<a class='btn alt' href='" + RECRUITER_LOGIN + "'>Sign in on web</a>"
-                + "<a id='close' class='x' href='#'>Cancel</a></div></div>"
+                + "<a class='lock' href='" + RECRUITER_LOGIN + "'>&#128274; Recruiters - login for AI assessed score</a>"
                 + footer();
 
         return html(HttpStatus.OK, shell(name + "'s video resume", head, body));
@@ -206,9 +198,9 @@ public class SharePageController {
                 + ".top b{font-size:20px;vertical-align:middle}main{max-width:480px;margin:0 auto;padding:16px}"
                 + "h1{font-size:20px;margin:10px 0 14px}video{width:100%;max-height:75vh;background:#000;border-radius:12px}"
                 + ".lock{display:block;margin:16px 0;padding:12px;border-radius:10px;background:#1e3350;color:#9fd0ff;text-decoration:none}"
-                + ".sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}.card{background:#16263f;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:20px}.card p{color:#b8c7dc;font-size:14px}.btn{display:block;margin:10px 0;padding:13px;border-radius:10px;background:#4a90e2;color:#fff;text-decoration:none;font-weight:600}.btn.alt{background:#1e3350;color:#9fd0ff}.x{color:#b8c7dc;font-size:14px}.note{margin:60px 0;font-size:18px}.foot{margin-top:28px;font-size:14px;color:#b8c7dc}.foot a{color:#9fd0ff}</style>"
+                + ".note{margin:60px 0;font-size:18px}.foot{margin-top:28px;font-size:14px;color:#b8c7dc}.foot a{color:#9fd0ff}</style>"
                 + "</head><body><div class='top'><img src='" + LOGO + "' alt=''><b>Wezume</b></div><main>" + body + "</main>"
-                + "<script>document.addEventListener('contextmenu',function(e){e.preventDefault()});var sc=document.getElementById('score');if(sc){var mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),sh=document.getElementById('sheet');sc.addEventListener('click',function(e){if(!mob)return;e.preventDefault();sh.hidden=false});document.getElementById('close').addEventListener('click',function(e){e.preventDefault();sh.hidden=true});document.getElementById('openapp').addEventListener('click',function(e){e.preventDefault();var store=/iPhone|iPad|iPod/i.test(navigator.userAgent)?sc.dataset.ios:sc.dataset.play;location.href=sc.dataset.app;setTimeout(function(){if(!document.hidden)location.href=store},1800)})}</script></body></html>";
+                + "<script>document.addEventListener('contextmenu',function(e){e.preventDefault()});</script></body></html>";
     }
 
     private static String esc(String s) {
