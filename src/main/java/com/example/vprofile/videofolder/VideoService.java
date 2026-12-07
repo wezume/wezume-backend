@@ -64,7 +64,8 @@ public class VideoService {
     public Video saveVideo(MultipartFile file, Long userId, String jobId, String college, String roleCode) throws IOException {
         validateUser(userId);
 
-        String userPrefix = "user" + userId + "_";
+        // random part: new file names cannot be guessed from the user id + upload time
+        String userPrefix = "user" + userId + "_" + randomNamePart() + "_";
         Path rawFilePath = saveUploadedFile(file, userPrefix + file.getOriginalFilename());
         Path rawAbs = rawFilePath.toAbsolutePath();
 
@@ -122,6 +123,15 @@ public class VideoService {
 
         return saved;
     }
+    private static final java.security.SecureRandom NAME_RANDOM = new java.security.SecureRandom();
+
+    private static String randomNamePart() {
+        String chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+        StringBuilder sb = new StringBuilder(10);
+        for (int i = 0; i < 10; i++) sb.append(chars.charAt(NAME_RANDOM.nextInt(chars.length())));
+        return sb.toString();
+    }
+
     private void validateUser(Long userId) {
         if (!userRepository.existsById(userId)) {
             throw new IllegalArgumentException("User with ID " + userId + " does not exist.");
