@@ -26,6 +26,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -467,7 +468,8 @@ public class VideoController {
         if ("mostLiked".equals(sortBy)) {
             videoPage = videoRepository.findAllOrderByLikeCountDesc(pageRequest);
         } else if ("newest".equals(sortBy)) {
-            videoPage = videoRepository.findAllByOrderByCreatedAtDesc(pageRequest);
+            videoPage = videoRepository.findAll(VideoSpecification.listable(),
+                    PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         } else {
             videoPage = videoService.filterVideos(keySkills, experience, industry, city, jobId, college, pageRequest);
         }

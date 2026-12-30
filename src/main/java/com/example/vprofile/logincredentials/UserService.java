@@ -122,11 +122,16 @@ public class UserService {
         user.setEnabled(false);
         User savedUser = userRepository.save(user);
 
-        // Verification email is best-effort — never block registration if it fails
-        try {
-            tokenService.createVerificationTokenForUser(savedUser);
-        } catch (Exception e) {
-            System.err.println("Verification email failed for " + savedUser.getEmail() + ": " + e.getMessage());
+        // Jobseekers are not mailed at signup; they can request the verification email
+        // later from the dashboard (POST /api/verify/send). Only roles that must verify
+        // before login (employer, investor, placement, academy) get the mail now.
+        if (LoginController.requiresVerification(savedUser.getJobOption())) {
+            // Best-effort — never block registration if it fails
+            try {
+                tokenService.createVerificationTokenForUser(savedUser);
+            } catch (Exception e) {
+                System.err.println("Verification email failed for " + savedUser.getEmail() + ": " + e.getMessage());
+            }
         }
 
         return savedUser;

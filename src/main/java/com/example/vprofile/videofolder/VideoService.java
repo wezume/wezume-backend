@@ -402,7 +402,8 @@ public class VideoService {
                 keySkillsLower, experienceList, industryList, cityList, jobId, college
         );
 
-        Specification<Video> spec = VideoSpecification.filterByUserIds(userIds);
+        Specification<Video> spec = VideoSpecification.filterByUserIds(userIds)
+                .and(VideoSpecification.listable());
 
         if (jobId != null && !jobId.isBlank()) {
             spec = spec.and(VideoSpecification.hasJobId(jobId));

@@ -66,6 +66,15 @@ public class UserController {
             @RequestParam(value = "cohortCode", required = false) String cohortCode,
             @RequestParam(value = "profilePic", required = false) MultipartFile profilePic) {
         try {
+            // 0. Normalise input. A bad email used to fail at save time with a 500; a blank phone
+            //    clashed with the existing blank one on the unique column, so store it as NULL.
+            email = email == null ? "" : email.trim().toLowerCase();
+            if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("message", "Please enter a valid email address."));
+            }
+            phoneNumber = (phoneNumber == null || phoneNumber.isBlank()) ? null : phoneNumber.trim();
+
             // 1. Check if the email already exists
             if (userService.existsByEmail(email)) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -73,7 +82,7 @@ public class UserController {
             }
 
             // 2. Check if the phone number already exists
-            if (userService.existsByPhoneNumber(phoneNumber)) {
+            if (phoneNumber != null && userService.existsByPhoneNumber(phoneNumber)) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("message", "This phone number is already registered."));
             }
@@ -145,7 +154,9 @@ public class UserController {
             userService.registerNewUser(user);
 
             return ResponseEntity.status(HttpStatus.CREATED)
-                    .body("Registration successful. Please check your email to verify your account.");
+                    .body(LoginController.requiresVerification(jobOption)
+                            ? "Registration successful. Please check your email to verify your account."
+                            : "Registration successful.");
         } catch (Exception e) {
             e.printStackTrace();
             System.out.println("Error during signup: " + e.getMessage());

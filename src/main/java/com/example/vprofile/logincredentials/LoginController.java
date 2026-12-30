@@ -58,7 +58,7 @@ public class LoginController {
     private static final Set<String> VERIFICATION_REQUIRED_ROLES =
             Set.of("employer", "investor", "placementdrive", "academy");
 
-    private static boolean requiresVerification(String jobOption) {
+    static boolean requiresVerification(String jobOption) {
         return jobOption != null && VERIFICATION_REQUIRED_ROLES.contains(jobOption.trim().toLowerCase());
     }
 
