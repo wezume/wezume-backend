@@ -190,6 +190,7 @@ public class LoginController {
         response.put("links", user.getLinks());
         response.put("verification_status", user.isEnabled() ? "verified" : "pending");
         response.put("verification_required", requiresVerification(user.getJobOption()));
+        response.put("videoPrivate", user.isVideoPrivate());
         if (user.getCohortCodeId() != null) {
             cohortCodeRepository.findById(user.getCohortCodeId()).ifPresent(c -> response.put("cohortCode", c.getCode()));
         }

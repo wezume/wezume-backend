@@ -78,6 +78,11 @@ public class User {
     @Column(name = "cohort_code_id")
     private Long cohortCodeId;
 
+    // Private video: hidden from Discover/search for jobseekers; recruiters, investors, the
+    // student's own placement cell, the admin and anyone with the share link can still see it.
+    @Column(name = "video_private", nullable = false, columnDefinition = "boolean default false")
+    private boolean videoPrivate;
+
     // Constructors
     public User(Long id, String firstName, String lastName, String email, String phoneNumber, String password,
             String jobOption, byte[] profilePic, String currentRole, String keySkills,
@@ -264,6 +269,14 @@ public class User {
 
     public void setCohortCodeId(Long cohortCodeId) {
         this.cohortCodeId = cohortCodeId;
+    }
+
+    public boolean isVideoPrivate() {
+        return videoPrivate;
+    }
+
+    public void setVideoPrivate(boolean videoPrivate) {
+        this.videoPrivate = videoPrivate;
     }
 
     public String getJobId() {

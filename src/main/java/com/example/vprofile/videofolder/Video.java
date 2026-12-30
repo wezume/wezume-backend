@@ -42,6 +42,10 @@ public class Video {
     private String thumbnailurl;
     @Column(name = "processing_status")
     private String processingStatus; // PROCESSING | SCORING | READY | ERROR
+    // Function said in the video (FINANCE, TECH, SALES_MARKETING, HR, OPERATIONS, ENGINEERING,
+    // OTHERS), worked out from the transcript whenever it is set. Used by analytics + suggestions.
+    @Column(name = "role_category", length = 20)
+    private String roleCategory;
 
     public Video() {
     }
@@ -56,7 +60,7 @@ public class Video {
         this.roleCode = roleCode;
         this.jobId = jobid;
         this.embeddingVector = embeddingVector;
-        this.transcription = transcription;
+        setTranscription(transcription);
         this.audioFilePath = audioFilePath;
         this.url = url;
     }
@@ -115,6 +119,11 @@ public class Video {
 
     public void setTranscription(String transcription) {
         this.transcription = transcription; // Setter for transcription
+        this.roleCategory = com.example.vprofile.common.RoleClassifier.classify(transcription);
+    }
+
+    public String getRoleCategory() {
+        return roleCategory;
     }
 
     public String getAudioFilePath() {

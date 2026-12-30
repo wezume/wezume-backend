@@ -6,6 +6,18 @@ import org.springframework.data.jpa.domain.Specification;
 
 public class VideoSpecification {
 
+    // Hides videos of the given owners (private videos the viewer may not see).
+    public static Specification<Video> notFromUsers(List<Long> userIds) {
+        return (root, query, builder) -> builder.not(root.get("userId").in(userIds));
+    }
+
+    // Transcript contains any of the keywords (done in the database so every page is complete).
+    public static Specification<Video> transcriptHasAny(List<String> keywords) {
+        return (root, query, builder) -> builder.or(keywords.stream()
+                .map(k -> builder.like(builder.lower(root.get("transcription")), "%" + k + "%"))
+                .toArray(jakarta.persistence.criteria.Predicate[]::new));
+    }
+
     // Videos still being processed have no thumbnail yet and show as blank cards: keep them out
     // of public lists. NULL status = old videos from before the scoring pipeline, still listed.
     public static Specification<Video> listable() {

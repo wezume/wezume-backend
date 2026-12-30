@@ -103,11 +103,12 @@ public interface VideoRepository extends JpaRepository<Video, Long>, JpaSpecific
         @Query(value = "SELECT v.* FROM video v " +
                        "LEFT JOIN (SELECT video_id, COUNT(*) AS like_count FROM likes WHERE is_like = 1 GROUP BY video_id) lc " +
                        "ON v.id = lc.video_id " +
-                       "WHERE v.processing_status IS NULL OR v.processing_status NOT IN ('PROCESSING','SCORING') " +
+                       "WHERE (v.processing_status IS NULL OR v.processing_status NOT IN ('PROCESSING','SCORING')) " +
+                       "AND v.user_id NOT IN (:hidden) " +
                        "ORDER BY COALESCE(lc.like_count, 0) DESC",
-               countQuery = "SELECT COUNT(*) FROM video v WHERE v.processing_status IS NULL OR v.processing_status NOT IN ('PROCESSING','SCORING')",
+               countQuery = "SELECT COUNT(*) FROM video v WHERE (v.processing_status IS NULL OR v.processing_status NOT IN ('PROCESSING','SCORING')) AND v.user_id NOT IN (:hidden)",
                nativeQuery = true)
-        Page<Video> findAllOrderByLikeCountDesc(Pageable pageable);
+        Page<Video> findAllOrderByLikeCountDesc(@Param("hidden") List<Long> hiddenUserIds, Pageable pageable);
 
         List<Video> findAllByOrderByCreatedAtDesc();
 

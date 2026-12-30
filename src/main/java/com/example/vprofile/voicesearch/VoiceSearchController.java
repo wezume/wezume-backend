@@ -38,6 +38,9 @@ public class VoiceSearchController {
     @Autowired
     private JDExtractionService jdExtractionService;
 
+    @Autowired
+    private com.example.vprofile.videofolder.VideoVisibility videoVisibility;
+
     public VoiceSearchController(VoiceSearchService searchService) {
         this.searchService = searchService;
     }
@@ -49,7 +52,9 @@ public class VoiceSearchController {
             @RequestParam(required = false) String jobId) {
         try {
             // 🔍 Call search with optional jobId filter
-            List<Video> results = searchService.search(userId, transcription, jobId);
+            java.util.Set<Long> hidden = new java.util.HashSet<>(videoVisibility.hiddenUserIds());
+            List<Video> results = searchService.search(userId, transcription, jobId).stream()
+                    .filter(v -> !hidden.contains(v.getUserId())).toList();
 
             List<Map<String, Object>> responseList = results.stream().map(video -> {
 

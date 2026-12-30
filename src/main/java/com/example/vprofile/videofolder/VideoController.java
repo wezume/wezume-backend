@@ -16,9 +16,11 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -94,6 +97,9 @@ public class VideoController {
 
     @Autowired
     private VideoProcessingService videoProcessingService;
+
+    @Autowired
+    private VideoVisibility videoVisibility;
 
     @Autowired
     private VideoRepository videoRepository;
@@ -220,7 +226,7 @@ public class VideoController {
         List<Long> cohortIds = placementCohortIds(cohortCode);
         Page<Video> videoPage;
         if (cohortIds == null) {
-            videoPage = videoService.getVideosByJobId(jobId, page, size);
+            videoPage = videoService.getVideosByJobId(jobId, videoVisibility.hiddenUserIds(), page, size);
         } else if (cohortIds.isEmpty()) {
             videoPage = Page.empty();
         } else {
@@ -301,6 +307,13 @@ public class VideoController {
     @PutMapping("/{userId}/transcription")
     public ResponseEntity<Map<String, String>> updateTranscriptionByUserId(
             @PathVariable Long userId, @RequestBody Map<String, String> requestBody) {
+        // Only the owner (or the admin) may change a transcript: it feeds search.
+        String callerEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        boolean isOwner = userRepository.findByEmail(callerEmail).map(u -> u.getId().equals(userId)).orElse(false);
+        if (!isOwner && !com.example.vprofile.common.AdminAccess.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "You can only edit your own transcript."));
+        }
         String transcriptionContent = requestBody.get("transcription");
 
         if (transcriptionContent == null || transcriptionContent.isEmpty()) {
@@ -355,7 +368,7 @@ public class VideoController {
             @RequestParam(defaultValue = "20") int size // Size of the page, default is 20
     ) {
         // Fetch paginated videos from the service
-        Page<Video> videoPage = videoService.getAllVideos(page, size);
+        Page<Video> videoPage = videoService.getAllVideos(videoVisibility.hiddenUserIds(), page, size);
 
         if (videoPage.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -462,32 +475,30 @@ public class VideoController {
         String transcriptionKeywords = (String) request.get("transcriptionKeywords");
         String sortBy = (String) request.get("sortBy");
 
+        // Transcript keywords are matched in the database (they used to be applied after paging,
+        // so a search only looked inside the 20 videos of the current page).
+        List<String> keywordList = transcriptionKeywords == null ? List.of()
+                : Arrays.stream(transcriptionKeywords.split(","))
+                        .map(String::trim).map(String::toLowerCase)
+                        .filter(s -> !s.isEmpty()).collect(Collectors.toList());
+        List<Long> hidden = videoVisibility.hiddenUserIds();
+
         // DB-level pagination — fetch only the requested page, not the entire table
         PageRequest pageRequest = PageRequest.of(page, size);
         Page<Video> videoPage;
-        if ("mostLiked".equals(sortBy)) {
-            videoPage = videoRepository.findAllOrderByLikeCountDesc(pageRequest);
+        if ("mostLiked".equals(sortBy) && keywordList.isEmpty()) {
+            videoPage = videoRepository.findAllOrderByLikeCountDesc(hidden, pageRequest);
         } else if ("newest".equals(sortBy)) {
-            videoPage = videoRepository.findAll(VideoSpecification.listable(),
+            Specification<Video> spec = VideoSpecification.listable().and(VideoSpecification.notFromUsers(hidden));
+            if (!keywordList.isEmpty()) spec = spec.and(VideoSpecification.transcriptHasAny(keywordList));
+            videoPage = videoRepository.findAll(spec,
                     PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         } else {
-            videoPage = videoService.filterVideos(keySkills, experience, industry, city, jobId, college, pageRequest);
+            videoPage = videoService.filterVideos(keySkills, experience, industry, city, jobId, college,
+                    keywordList, hidden, pageRequest);
         }
 
         List<Video> paginatedVideos = videoPage.getContent();
-
-        if (transcriptionKeywords != null && !transcriptionKeywords.isBlank()) {
-            List<String> keywordList = Arrays.stream(transcriptionKeywords.split(","))
-                    .map(String::trim).map(String::toLowerCase)
-                    .filter(s -> !s.isEmpty()).collect(Collectors.toList());
-            paginatedVideos = paginatedVideos.stream()
-                    .filter(video -> {
-                        String transcription = video.getTranscription() == null ? ""
-                                : video.getTranscription().toLowerCase();
-                        return keywordList.stream().anyMatch(transcription::contains);
-                    })
-                    .collect(Collectors.toList());
-        }
 
         // Batch user lookup — one query instead of N individual SELECTs
         List<Long> userIds = paginatedVideos.stream().map(Video::getUserId).collect(Collectors.toList());
@@ -696,7 +707,9 @@ public class VideoController {
             @RequestParam(defaultValue = "0") int page, // Page number, default to 0
             @RequestParam(defaultValue = "20") int size // Number of results per page, default to 20
     ) {
-        List<Video> likedVideos = videoService.getLikedVideosByUserId(userId);
+        Set<Long> hiddenLiked = new HashSet<>(videoVisibility.hiddenUserIds());
+        List<Video> likedVideos = videoService.getLikedVideosByUserId(userId).stream()
+                .filter(v -> !hiddenLiked.contains(v.getUserId())).collect(Collectors.toList());
 
         if (likedVideos.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -743,7 +756,9 @@ public class VideoController {
             @RequestParam(defaultValue = "0") int page, // Page number, default to 0
             @RequestParam(defaultValue = "20") int size // Number of results per page, default to 20
     ) {
-        List<Video> trendingVideos = videoService.getTrendingVideos();
+        Set<Long> hiddenTrending = new HashSet<>(videoVisibility.hiddenUserIds());
+        List<Video> trendingVideos = videoService.getTrendingVideos().stream()
+                .filter(v -> !hiddenTrending.contains(v.getUserId())).collect(Collectors.toList());
 
         if (trendingVideos.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

@@ -439,6 +439,20 @@ public class UserController {
         return ResponseEntity.accepted().body(PasswordResetController.SENT_MESSAGE);
     }
 
+    // Dashboard Public/Private switch. Acts on the logged-in user only.
+    @PutMapping("/me/video-privacy")
+    public ResponseEntity<Map<String, Object>> setVideoPrivacy(@RequestBody Map<String, Object> body) {
+        String email = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication().getName();
+        Optional<User> user = userRepository.findByEmail(email);
+        if (user.isEmpty() || !(body.get("private") instanceof Boolean value)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Send {\"private\": true|false}."));
+        }
+        userRepository.setVideoPrivate(user.get().getId(), value);
+        Boolean saved = userRepository.findVideoPrivateById(user.get().getId());
+        return ResponseEntity.ok(Map.of("videoPrivate", Boolean.TRUE.equals(saved)));
+    }
+
     @GetMapping("/signup-count")
     public long getTotalUsers() {
         return userRepository.countAllUsers();

@@ -390,6 +390,8 @@ public class VideoService {
             String city,
             String jobId,
             String college,
+            List<String> transcriptKeywords,
+            List<Long> hiddenUserIds,
             Pageable pageable
     ) {
         String keySkillsLower = (keySkills == null || keySkills.isBlank()) ? null : keySkills.toLowerCase();
@@ -403,7 +405,12 @@ public class VideoService {
         );
 
         Specification<Video> spec = VideoSpecification.filterByUserIds(userIds)
-                .and(VideoSpecification.listable());
+                .and(VideoSpecification.listable())
+                .and(VideoSpecification.notFromUsers(hiddenUserIds));
+
+        if (transcriptKeywords != null && !transcriptKeywords.isEmpty()) {
+            spec = spec.and(VideoSpecification.transcriptHasAny(transcriptKeywords));
+        }
 
         if (jobId != null && !jobId.isBlank()) {
             spec = spec.and(VideoSpecification.hasJobId(jobId));
@@ -498,14 +505,15 @@ public class VideoService {
     }
 
 
-    public Page<Video> getVideosByJobId(String jobId, int page, int size) {
+    public Page<Video> getVideosByJobId(String jobId, List<Long> hiddenUserIds, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size);
-        return videoRepository.findByJobId(jobId, pageable);
+        return videoRepository.findAll(VideoSpecification.hasJobId(jobId)
+                .and(VideoSpecification.notFromUsers(hiddenUserIds)), pageable);
     }
 
-    public Page<Video> getAllVideos(int page, int size) {
+    public Page<Video> getAllVideos(List<Long> hiddenUserIds, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return videoRepository.findAll(pageable);
+        return videoRepository.findAll(VideoSpecification.notFromUsers(hiddenUserIds), pageable);
     }
 
      public Map<String, Long> getCountsByJobId(String jobid) {

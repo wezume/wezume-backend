@@ -40,4 +40,20 @@ long countByJobid(String jobid);
 
 long countByCohortCodeId(Long cohortCodeId);
 
+    // Private-video owners (small list): used to hide their videos from viewers who may not see them.
+    @Query("SELECT u.id FROM User u WHERE u.videoPrivate = true")
+    List<Long> findPrivateUserIds();
+
+    // Same, but keeps students of the given cohort codes visible (their own placement cell).
+    @Query("SELECT u.id FROM User u WHERE u.videoPrivate = true AND (u.cohortCodeId IS NULL OR u.cohortCodeId NOT IN :codeIds)")
+    List<Long> findPrivateUserIdsOutside(@Param("codeIds") List<Long> codeIds);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE User u SET u.videoPrivate = :value WHERE u.id = :id")
+    int setVideoPrivate(@Param("id") Long id, @Param("value") boolean value);
+
+    @Query("SELECT u.videoPrivate FROM User u WHERE u.id = :id")
+    Boolean findVideoPrivateById(@Param("id") Long id);
+
 }
