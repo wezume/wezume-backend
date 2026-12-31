@@ -185,6 +185,10 @@ public class VideoController {
         response.put("thumbnail", video.getThumbnailUrl());
         response.put("audiourl", video.getAudioFilePath());
         response.put("createdAt", video.getCreatedAt() != null ? video.getCreatedAt().toString() : null);
+        // The app's Transcribe screen reads these; without them it showed "processing" forever.
+        response.put("videoId", video.getId());
+        response.put("processingStatus", statusOf(video));
+        response.put("transcription", video.getTranscription());
 
         return ResponseEntity.ok(response);
     }
@@ -968,12 +972,19 @@ public class VideoController {
         return ResponseEntity.ok(counts);
     }
 
+    /**
+     * Every upload is marked PROCESSING when it arrives, so a missing status means a video from
+     * before statuses existed: it finished processing long ago.
+     */
+    private static String statusOf(Video video) {
+        return video.getProcessingStatus() != null ? video.getProcessingStatus() : "READY";
+    }
+
     @GetMapping("/processing-status/{videoId}")
     public ResponseEntity<?> getProcessingStatus(@PathVariable Long videoId) {
         return videoRepository.findById(videoId).map(video -> {
             Map<String, Object> result = new HashMap<>();
-            String status = video.getProcessingStatus();
-            result.put("status", status != null ? status : "PROCESSING");
+            result.put("status", statusOf(video));
             result.put("hasTranscription", video.getTranscription() != null);
             result.put("videoReady", video.getFilePath() != null);
             result.put("videoUrl", video.getUrl());

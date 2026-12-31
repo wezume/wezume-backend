@@ -24,7 +24,7 @@ import com.example.vprofile.placementLogin.PlacementRepository;
  * Everyone: recruiters (Employer), investors and the admin.
  * A placement cell with a college code: private videos of its own students only.
  * Everyone else (jobseekers, freelancers, entrepreneurs, placement without a code): none,
- * except their own video. The share link page does not use this, so it always plays.
+ * including their own. The share link page does not use this, so it always plays.
  */
 @Component
 public class VideoVisibility {
@@ -48,9 +48,9 @@ public class VideoVisibility {
             if (user.isPresent()) {
                 String role = user.get().getJobOption();
                 if (role != null && SEE_ALL_ROLES.contains(role.trim().toLowerCase())) return List.of(NO_USER);
-                List<Long> hidden = new ArrayList<>(userRepository.findPrivateUserIds());
-                hidden.remove(user.get().getId()); // your own video stays visible to you
-                return withSentinel(hidden);
+                // Your own private video is hidden from your lists too (Discover etc.), so the switch
+                // visibly works; Home / My Takes use their own endpoint and still show it.
+                return withSentinel(new ArrayList<>(userRepository.findPrivateUserIds()));
             }
 
             Optional<PlacementLogin> placement = placementRepository.findByEmail(email);
