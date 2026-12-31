@@ -340,6 +340,13 @@ public class VideoController {
 
     @DeleteMapping("/delete/{userId}")
     public ResponseEntity<String> deleteVideo(@PathVariable Long userId) {
+        // Only the owner (or the admin) may delete. Before this, any signed-in user could delete
+        // anyone's video by changing the id in the URL.
+        String callerEmail = SecurityContextHolder.getContext().getAuthentication().getName();
+        boolean isOwner = userRepository.findByEmail(callerEmail).map(u -> u.getId().equals(userId)).orElse(false);
+        if (!isOwner && !com.example.vprofile.common.AdminAccess.isAdmin()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("You can only delete your own video.");
+        }
         Optional<Video> videoOptional = videoRepository.findByUserId(userId);
 
         if (!videoOptional.isPresent()) {
